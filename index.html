@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#12355b">
+<link rel="manifest" href="./manifest.json">
+<title>FloodImpact | Disaster Response & Flood-Aware Mobility</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{
+--navy:#12355b;--blue:#176b87;--green:#087a50;--red:#c62828;--orange:#d58b00;--bg:#eef2f6;--border:#dce3e9;--muted:#657482;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:#263442}
+header{background:linear-gradient(120deg,#102e50,#176b87);color:white;padding:17px 22px}
+.header-top{display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
+.brand{font-size:23px;font-weight:bold}
+.brand span{color:#8ce0d0}
+.subtitle{font-size:12px;margin-top:5px;opacity:.9}
+.header-tag{font-size:11px;padding:7px 11px;border:1px solid #ffffff50;border-radius:20px}
+.header-controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.header-controls label{color:white;margin:0}
+.header-controls select{width:auto;min-width:125px}
+nav{display:flex;gap:8px;padding:10px 15px;background:white;border-bottom:1px solid var(--border)}
+nav button{width:auto;margin:0;background:#edf2f6;color:#29465d;padding:10px 16px}
+nav button.active{background:var(--navy);color:white}
+button{border:0;border-radius:6px;padding:10px 12px;background:var(--blue);color:white;font-weight:bold;font-size:12px;cursor:pointer}
+button:hover{filter:brightness(.94)}
+button:disabled{opacity:.5;cursor:not-allowed}
+button.green{background:var(--green)}
+button.red{background:var(--red)}
+button.orange{background:#a66b00}
+button.grey{background:#687783}
+button.light{background:#edf2f6;color:#29465d}
+button.small{width:auto;padding:7px 9px;margin:3px 3px 3px 0;font-size:10px}
+input,select,textarea{width:100%;padding:10px;border:1px solid #cbd5dd;border-radius:6px;background:white;font-size:13px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--blue)}
+textarea{min-height:65px;resize:vertical}
+label{display:block;margin:10px 0 5px;font-size:12px;font-weight:bold;color:#405365}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.form-actions{display:flex;gap:7px;flex-wrap:wrap}
+.form-actions button{flex:1}
+.main{display:none;padding:14px}
+.main.active{display:block}
+.layout{display:grid;grid-template-columns:370px minmax(0,1fr);gap:13px;align-items:start}
+.sidebar{max-height:calc(100vh - 155px);overflow-y:auto;padding-right:3px}
+.section{background:white;border:1px solid var(--border);border-radius:9px;padding:14px;margin-bottom:12px;box-shadow:0 2px 5px #00000008}
+.section h3{margin:0 0 11px;padding-bottom:9px;border-bottom:1px solid #e9edf0;color:var(--navy);font-size:15px}
+.section h4{color:var(--navy);font-size:13px;margin:14px 0 7px}
+.note{color:var(--muted);font-size:11px;line-height:1.55}
+.map-panel{position:relative;min-width:0}
+#map{height:calc(100vh - 155px);min-height:530px;width:100%;border-radius:9px;border:1px solid var(--border);z-index:1}
+.card-list{display:grid;gap:8px}
+.item-card{border:1px solid var(--border);background:#fbfcfd;border-radius:7px;padding:10px;font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+.item-card strong{color:var(--navy)}
+.pill{display:inline-block;border-radius:20px;padding:3px 8px;font-size:10px;font-weight:bold;background:#eaf0f4;color:#415364}
+.pill.high,.pill.rejected{background:#ffe5e5;color:#a51d1d}
+.pill.medium,.pill.pending,.pill.unverified{background:#fff2d5;color:#805800}
+.pill.low,.pill.verified,.pill.delivered,.pill.resolved{background:#e1f5e9;color:#176b3a}
+.pill.progress,.pill.approved,.pill.assigned{background:#e4efff;color:#23568d}
+.empty{color:#778591;font-size:11px;padding:9px 0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:11px}
+.stat{background:#f1f5f8;padding:10px 5px;text-align:center;border-radius:7px;font-size:10px;color:#647482}
+.stat strong{display:block;color:var(--navy);font-size:20px;margin-bottom:3px}
+.weather{background:#eff8fc;border-left:4px solid #198ac0;border-radius:5px;padding:10px;font-size:12px;line-height:1.7}
+.status-box{padding:11px;border-radius:6px;margin-top:9px;font-size:12px;line-height:1.6;font-weight:bold}
+.status-box.safe{background:#e6f6ec;color:#176b3a}
+.status-box.warning{background:#fff5d9;color:#805b00}
+.status-box.danger{background:#ffe9e9;color:#a51d1d}
+.status-box.info{background:#eaf3fa;color:#245778}
+.route-stat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:13px 0}
+.route-stat-card{background:#f1f3fa;border-radius:9px;min-height:88px;padding:12px 5px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
+.route-stat-card strong{display:block;font-size:23px;line-height:1.3;color:#173a67;margin-bottom:5px}
+.route-stat-card span{font-size:11px;color:#647482;line-height:1.4}
+.admin-layout{display:grid;grid-template-columns:1fr 1fr;gap:13px;align-items:start}
+.hidden{display:none!important}
+.file-label{display:block;padding:10px;background:#f2f6f8;border:1px dashed #9aabb8;border-radius:6px;font-size:12px;cursor:pointer}
+.file-label input{margin-top:7px}
+.photo-preview{max-width:100%;max-height:150px;margin-top:7px;border-radius:6px}
+.track-step{padding:7px 10px;border-left:3px solid #cbd5df;margin:5px 0;background:#f7f9fb;border-radius:3px}
+footer{text-align:center;color:#71808b;font-size:10px;padding:15px}
+#connectionBanner{margin:10px 16px;padding:9px 12px;background:#fff;border:1px solid var(--border);border-radius:6px}
+#connectionBanner.offline{background:#fff4e5;border-color:#e0a33b;color:#754b00}
+#toastContainer{position:fixed;top:16px;right:16px;z-index:3000;display:grid;gap:9px;width:min(360px,calc(100vw - 32px));pointer-events:none}
+.toast{display:flex;align-items:flex-start;gap:10px;padding:12px;border-radius:9px;color:#fff;background:#245778;box-shadow:0 5px 18px #0003;font-size:13px;line-height:1.45;pointer-events:auto}
+.toast.danger{background:#a51d1d}
+.toast.warning{background:#805800}
+.toast.success{background:#176b3a}
+.toast-message{flex:1}
+.toast-close{flex:0 0 auto;border:0;padding:0 3px;margin:0;background:transparent;color:#fff;font-size:20px}
+@media(max-width:950px){.layout{grid-template-columns:1fr}.sidebar{max-height:none;overflow:visible}#map{height:60vh;min-height:400px}.admin-layout{grid-template-columns:1fr}}
+@media(max-width:500px){.row{grid-template-columns:1fr}nav{flex-wrap:wrap}nav button{flex:1}.brand{font-size:19px}.route-stat-card{min-height:78px;padding:8px 3px}.route-stat-card strong{font-size:19px}}
+</style>
+</head>
+<body>
+<div id="toastContainer" aria-live="polite"></div>
+<header>
+<div class="header-top">
+<div>
+<div class="brand">🌧️ Flood<span>Impact</span></div>
+<div class="subtitle" data-i18n="subtitle">Community-Driven Disaster Response & Flood-Aware Mobility System</div>
+</div>
+<div class="header-tag">GIS • Hazard Reports • Emergency Assistance • Relief Coordination</div>
+</div>
+<div class="header-controls">
+<label for="languageSelect" data-i18n="language">Language</label>
+<select id="languageSelect" onchange="changeLanguage(this.value)">
+<option value="en">English</option><option value="kn">ಕನ್ನಡ</option><option value="hi">हिन्दी</option>
+</select>
+<label for="floodMode" data-i18n="mode">Flood Mode</label>
+<select id="floodMode" onchange="changeFloodMode(this.value)">
+<option value="online">Online Mode</option><option value="offline">Offline Mode</option>
+</select>
+</div>
+</header>
+<nav>
+<button id="publicTab" class="active" onclick="showPage('public')" data-i18n="publicTab">🌍 Public User</button>
+<button id="adminTab" onclick="showPage('admin')" data-i18n="adminTab">🏢 NGO / Admin Dashboard</button>
+</nav>
+<div id="connectionBanner" class="note">Online Mode: Live map, weather and routing services require internet.</div>
+
+<div class="main active" id="publicPage">
+<div class="layout">
+<div class="sidebar">
+<div class="section">
+<h3 data-i18n="mobility">🗺️ Flood-Aware Mobility</h3>
+<label data-i18n="start">Starting Location</label>
+<input id="startSearch" placeholder="Example: Pune, Maharashtra">
+<button onclick="searchLocation('start')" data-i18n="setStart">Set Starting Location</button>
+<label data-i18n="destination">Destination (Optional until travel is needed)</label>
+<input id="destinationSearch" placeholder="Example: Hyderabad, Telangana">
+<button onclick="searchLocation('destination')" data-i18n="setDestination">Set Destination</button>
+<div class="form-actions">
+<button class="green" onclick="calculateRoute()" data-i18n="calculate">Calculate Route</button>
+<button class="grey" onclick="resetRoute()" data-i18n="clearRoute">Clear Route</button>
+</div>
+</div>
+<div class="section">
+<h3 data-i18n="weatherTitle">🌦️ Current Weather</h3>
+<div class="weather" id="weatherBox">Set a location to view current weather.</div>
+</div>
+<div class="section">
+<h3 data-i18n="assessment">📊 Route Assessment</h3>
+<div id="routeStatus" class="status-box info">Enter a start location and destination to calculate a route.</div>
+<div class="route-stat-grid">
+<div class="route-stat-card"><strong id="routeDistance">--</strong><span data-i18n="distance">Distance (km)</span></div>
+<div class="route-stat-card"><strong id="routeTime">--</strong><span data-i18n="minutes">Minutes</span></div>
+<div class="route-stat-card"><strong id="routeIntersections">--</strong><span data-i18n="intersections">Hazard Matches</span></div>
+</div>
+</div>
+<div class="section">
+<h3 data-i18n="emergencyTitle">🆘 Emergency Assistance</h3>
+<p class="note" data-i18n="emergencyNote">Register an emergency or relief requirement. This prototype stores requests in this browser only.</p>
+<form id="emergencyForm">
+<label data-i18n="requesterName">Requester Name</label><input id="emergencyName" maxlength="80" required>
+<label data-i18n="contact">Contact Number</label><input id="emergencyPhone" maxlength="20" required>
+<label data-i18n="emergencyType">Emergency Type</label>
+<select id="emergencyCategory" required><option value="">Select emergency type</option><option>Medical Emergency</option><option>Flood Rescue</option><option>Food Requirement</option><option>Drinking Water Requirement</option><option>Shelter Requirement</option><option>House Damage</option><option>Other Emergency</option></select>
+<label data-i18n="priority">Priority</label><select id="emergencyPriority"><option>High</option><option selected>Medium</option><option>Low</option></select>
+<label data-i18n="peopleAffected">Number of People Affected</label><input id="emergencyPeople" type="number" min="1" max="100000" required>
+<label data-i18n="location">Location</label><input id="emergencyLocation" maxlength="160" required>
+<label data-i18n="details">Details</label><textarea id="emergencyDetails" maxlength="500"></textarea>
+<button type="submit" class="red" data-i18n="submitEmergency">Submit Emergency Request</button>
+</form>
+<div id="emergencyMessage" class="note" aria-live="polite"></div>
+</div>
+<div class="section">
+<h3 data-i18n="reliefTitle">📦 Request Relief Resources</h3>
+<p class="note">View demo stock entered by the NGO/Admin and submit a relief request.</p>
+<div id="publicStockList" class="card-list"><div class="empty">No stock information available.</div></div><hr>
+<form id="reliefForm">
+<label data-i18n="resourceCategory">Resource Category</label>
+<select id="reliefCategory" required><option value="">Select category</option><option>Food</option><option>Water</option><option>Medicine</option><option>Shelter</option><option>Rescue Equipment</option><option>Other</option></select>
+<label data-i18n="quantityRequired">Quantity Required</label><input id="reliefQuantity" type="number" min="0.01" step="0.01" required>
+<label data-i18n="unit">Unit</label><input id="reliefUnit" maxlength="25" required>
+<label data-i18n="deliveryLocation">Delivery / Collection Location</label><input id="reliefLocation" maxlength="160" required>
+<label data-i18n="relatedEmergency">Related Emergency Request (Optional)</label><select id="reliefEmergency"><option value="">No linked request</option></select>
+<button type="submit" class="green" data-i18n="submitRelief">Submit Relief Request</button>
+</form>
+<div id="reliefMessage" class="note" aria-live="polite"></div>
+</div>
+<div class="section">
+<h3 data-i18n="trackingTitle">📍 Request Tracking</h3>
+<p class="note">Track the status using your request ID. Team movement is simulated for this project demonstration; no live responder GPS is connected.</p>
+<label for="trackRequestId" data-i18n="requestId">Request ID</label><input id="trackRequestId" placeholder="Example: EM-ABC123">
+<button type="button" onclick="trackRequest()" data-i18n="track">Track Request</button>
+<div id="trackingResult" class="card-list" style="margin-top:10px"><div class="empty">Enter a request ID to view its progress.</div></div>
+</div>
+<div class="section">
+<h3 data-i18n="myStatus">📋 My Request Status</h3>
+<div id="myRequests" class="card-list"><div class="empty">No requests submitted yet.</div></div>
+</div>
+<div class="section">
+<h3 data-i18n="hazardTitle">⚠️ Report a Road / Flood Hazard</h3>
+<p class="note">Reports remain unverified until reviewed in the NGO/Admin dashboard.</p>
+<form id="hazardForm">
+<label data-i18n="hazardCategory">Hazard Category</label>
+<select id="hazardCategory" required>
+<option value="">Select category</option>
+<option>Waterlogging</option>
+<option>Flooded Road</option>
+<option>Pothole</option>
+<option>Damaged Road</option>
+<option>Road Closure</option>
+<option>Debris / Fallen Tree</option>
+<option>Other Hazard</option>
+</select>
+
+<label data-i18n="severity">Severity</label>
+<select id="hazardSeverity">
+<option>High</option>
+<option selected>Medium</option>
+<option>Low</option>
+</select>
+
+<label data-i18n="area">Location / Area</label>
+<input id="hazardLocation"
+maxlength="160"
+placeholder="Enter area, road, city or landmark"
+required>
+
+<label data-i18n="description">Description</label>
+<textarea id="hazardDescription" maxlength="500"
+placeholder="Describe the hazard (optional)"></textarea>
+
+<label class="file-label">
+Optional photograph
+<input id="hazardPhoto" type="file" accept="image/*">
+</label>
+
+<img id="hazardPreview"
+class="photo-preview hidden"
+alt="Hazard photo preview">
+
+<button type="submit" class="orange" data-i18n="submitHazard">
+Submit Hazard Report
+</button>
+</form>
+<div id="hazardMessage" class="note" aria-live="polite"></div>
+</div>
+</div>
+<div class="map-panel"><div id="map"></div></div>
+</div>
+</div>
+
+<div class="main" id="adminPage">
+<div class="stats">
+<div class="stat"><strong id="statHazards">0</strong>Hazard Reports</div>
+<div class="stat"><strong id="statEmergencies">0</strong>Emergency Requests</div>
+<div class="stat"><strong id="statRelief">0</strong>Relief Requests</div>
+</div>
+<div class="admin-layout">
+<div class="section"><h3 data-i18n="adminHazards">⚠️ Community Hazard Verification</h3><p class="note">Review submitted reports and update their verification status.</p><div id="adminHazards" class="card-list"><div class="empty">No hazard reports.</div></div></div>
+<div class="section"><h3 data-i18n="adminEmergencies">🆘 Emergency Request Management</h3><p class="note">Review emergency requests and update their progress.</p><div id="adminEmergencies" class="card-list"><div class="empty">No emergency requests.</div></div></div>
+<div class="section">
+<h3 data-i18n="inventory">📦 Relief Inventory Management</h3><p class="note">Add and update demo relief stock.</p>
+<form id="stockForm">
+<label data-i18n="resourceCategory">Resource Category</label><select id="stockCategory" required><option value="">Select category</option><option>Food</option><option>Water</option><option>Medicine</option><option>Shelter</option><option>Rescue Equipment</option><option>Other</option></select>
+<label data-i18n="resourceName">Resource Name</label><input id="stockName" maxlength="100" required>
+<label data-i18n="availableQuantity">Available Quantity</label><input id="stockQuantity" type="number" min="0" step="0.01" required>
+<label data-i18n="unit">Unit</label><input id="stockUnit" maxlength="25" required>
+<label data-i18n="storageLocation">Storage Location</label><input id="stockLocation" maxlength="160" required>
+<button type="submit" class="green" data-i18n="saveStock">Save Stock</button>
+</form><hr><div id="adminStock" class="card-list"><div class="empty">No stock records.</div></div>
+</div>
+<div class="section"><h3 data-i18n="adminRelief">📋 Relief Request Management</h3><p class="note">Review public relief requests and update their status.</p><div id="adminRelief" class="card-list"><div class="empty">No relief requests.</div></div></div>
+<div class="section"><h3 data-i18n="recovery">📈 Recovery & Resolution Records</h3><p class="note">View resolved hazard reports.</p><div id="recoveryRecords" class="card-list"><div class="empty">No resolved reports yet.</div></div></div>
+<div class="section"><h3 data-i18n="dataControls">⚙️ Prototype Data Controls</h3><p class="note">Clear locally stored demonstration records from this browser.</p><button class="red" onclick="clearAllDemoData()" data-i18n="clearData">Clear All Demo Data</button></div>
+</div>
+</div>
+
+<footer>FloodImpact — GIS-Based Flood Risk Mapping and Emergency Route Planning</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@turf/turf@6.5.0/turf.min.js"></script>
+<script>
+"use strict";
+
+const API_BASE="http://127.0.0.1:5000/api";
+const API_RESOURCES={fi_hazards_v2:"reports",fi_emergencies_v2:"emergency-requests",fi_stock_v2:"inventory",fi_relief_v2:"relief-requests"};
+const KEYS={hazards:"fi_hazards_v2",emergencies:"fi_emergencies_v2",stock:"fi_stock_v2",relief:"fi_relief_v2"};
+const GEOJSON_URL="./flood_zonez.geojson";
+const ROUTE_NEAR_KM=0.5;
+const OSRM_URL="https://router.project-osrm.org/route/v1/driving/";
+
+let map=null,floodData=null,routeRiskLayer=null,reportLayer=null,routeLayer=null;
+let startPoint=null,destinationPoint=null,startMarker=null,destinationMarker=null;
+let photoData="",currentLanguage=localStorage.getItem("fi_language")||"en";
+let floodMode=localStorage.getItem("fi_flood_mode")||"online";
+let routeRequestNumber=0;
+
+const TRANSLATIONS={
+en:{
+language:"Language",mode:"Flood Mode",subtitle:"Community-Driven Disaster Response & Flood-Aware Mobility System",
+publicTab:"🌍 Public User",adminTab:"🏢 NGO / Admin Dashboard",mobility:"🗺️ Flood-Aware Mobility",
+start:"Starting Location",destination:"Destination (Optional until travel is needed)",
+setStart:"Set Starting Location",setDestination:"Set Destination",calculate:"Calculate Route",
+clearRoute:"Clear Route",weatherTitle:"🌦️ Current Weather",assessment:"📊 Route Assessment",
+distance:"Distance (km)",minutes:"Minutes",intersections:"Hazard Matches",
+emergencyTitle:"🆘 Emergency Assistance",emergencyNote:"Register an emergency or relief requirement. This prototype stores requests in this browser only.",
+requesterName:"Requester Name",contact:"Contact Number",emergencyType:"Emergency Type",priority:"Priority",
+peopleAffected:"Number of People Affected",location:"Location",details:"Details",submitEmergency:"Submit Emergency Request",
+reliefTitle:"📦 Request Relief Resources",resourceCategory:"Resource Category",quantityRequired:"Quantity Required",
+unit:"Unit",deliveryLocation:"Delivery / Collection Location",relatedEmergency:"Related Emergency Request (Optional)",
+submitRelief:"Submit Relief Request",trackingTitle:"📍 Request Tracking",requestId:"Request ID",track:"Track Request",
+myStatus:"📋 My Request Status",hazardTitle:"⚠️ Report a Road / Flood Hazard",hazardCategory:"Hazard Category",
+severity:"Severity",area:"Location / Area",latitude:"Latitude (optional)",longitude:"Longitude (optional)",
+description:"Description",submitHazard:"Submit Hazard Report",adminHazards:"⚠️ Community Hazard Verification",
+adminEmergencies:"🆘 Emergency Request Management",inventory:"📦 Relief Inventory Management",
+adminRelief:"📋 Relief Request Management",recovery:"📈 Recovery & Resolution Records",
+dataControls:"⚙️ Prototype Data Controls",resourceName:"Resource Name",availableQuantity:"Available Quantity",
+storageLocation:"Storage Location",saveStock:"Save Stock",clearData:"Clear All Demo Data"
+},
+hi:{
+language:"भाषा",mode:"बाढ़ मोड",subtitle:"समुदाय आधारित आपदा सहायता और बाढ़-सुरक्षित यात्रा प्रणाली",
+publicTab:"🌍 सार्वजनिक उपयोगकर्ता",adminTab:"🏢 NGO / एडमिन डैशबोर्ड",mobility:"🗺️ बाढ़-सुरक्षित यात्रा",
+start:"शुरुआती स्थान",destination:"गंतव्य स्थान",setStart:"शुरुआती स्थान सेट करें",setDestination:"गंतव्य सेट करें",
+calculate:"रास्ता निकालें",clearRoute:"रास्ता हटाएं",weatherTitle:"🌦️ वर्तमान मौसम",
+assessment:"📊 रास्ते का मूल्यांकन",distance:"दूरी (किमी)",minutes:"मिनट",intersections:"जोखिम मिलान",
+emergencyTitle:"🆘 आपातकालीन सहायता",emergencyNote:"आपातकालीन या राहत अनुरोध दर्ज करें। यह प्रोटोटाइप अनुरोध इसी ब्राउज़र में सेव करता है।",
+requesterName:"आवेदक का नाम",contact:"संपर्क नंबर",emergencyType:"आपातकाल का प्रकार",priority:"प्राथमिकता",
+peopleAffected:"प्रभावित लोगों की संख्या",location:"स्थान",details:"विवरण",submitEmergency:"आपातकालीन अनुरोध भेजें",
+reliefTitle:"📦 राहत सामग्री का अनुरोध",resourceCategory:"सामग्री का प्रकार",quantityRequired:"आवश्यक मात्रा",
+unit:"इकाई",deliveryLocation:"डिलीवरी / संग्रह स्थान",relatedEmergency:"संबंधित आपातकालीन अनुरोध (वैकल्पिक)",
+submitRelief:"राहत अनुरोध भेजें",trackingTitle:"📍 अनुरोध ट्रैकिंग",requestId:"अनुरोध ID",track:"अनुरोध ट्रैक करें",
+myStatus:"📋 मेरे अनुरोध की स्थिति",hazardTitle:"⚠️ सड़क / बाढ़ की समस्या बताएं",hazardCategory:"समस्या का प्रकार",
+severity:"गंभीरता",area:"स्थान / क्षेत्र",latitude:"अक्षांश (वैकल्पिक)",longitude:"देशांतर (वैकल्पिक)",
+description:"विवरण",submitHazard:"समस्या की रिपोर्ट भेजें",adminHazards:"⚠️ समस्या रिपोर्ट की जांच",
+adminEmergencies:"🆘 आपातकालीन अनुरोध प्रबंधन",inventory:"📦 राहत सामग्री प्रबंधन",
+adminRelief:"📋 राहत अनुरोध प्रबंधन",recovery:"📈 समाधान रिकॉर्ड",dataControls:"⚙️ डेटा नियंत्रण",
+resourceName:"सामग्री का नाम",availableQuantity:"उपलब्ध मात्रा",storageLocation:"भंडारण स्थान",
+saveStock:"स्टॉक सेव करें",clearData:"सभी डेमो डेटा हटाएं"
+},
+kn:{
+language:"ಭಾಷೆ",mode:"ಪ್ರವಾಹ ಮೋಡ್",subtitle:"ಸಮುದಾಯ ಆಧಾರಿತ ವಿಪತ್ತು ಪ್ರತಿಕ್ರಿಯೆ ಮತ್ತು ಪ್ರವಾಹ ಜಾಗೃತ ಸಂಚಾರ ವ್ಯವಸ್ಥೆ",
+publicTab:"🌍 ಸಾರ್ವಜನಿಕ ಬಳಕೆದಾರ",adminTab:"🏢 NGO / ನಿರ್ವಾಹಕ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್",mobility:"🗺️ ಪ್ರವಾಹ ಜಾಗೃತ ಸಂಚಾರ",
+start:"ಪ್ರಾರಂಭದ ಸ್ಥಳ",destination:"ಗಮ್ಯಸ್ಥಾನ",setStart:"ಪ್ರಾರಂಭದ ಸ್ಥಳ ಹೊಂದಿಸಿ",setDestination:"ಗಮ್ಯಸ್ಥಾನ ಹೊಂದಿಸಿ",
+calculate:"ಮಾರ್ಗ ಲೆಕ್ಕ ಹಾಕಿ",clearRoute:"ಮಾರ್ಗ ತೆರವುಗೊಳಿಸಿ",weatherTitle:"🌦️ ಪ್ರಸ್ತುತ ಹವಾಮಾನ",
+assessment:"📊 ಮಾರ್ಗದ ಮೌಲ್ಯಮಾಪನ",distance:"ದೂರ (ಕಿ.ಮೀ)",minutes:"ನಿಮಿಷಗಳು",intersections:"ಅಪಾಯ ಹೊಂದಾಣಿಕೆಗಳು",
+emergencyTitle:"🆘 ತುರ್ತು ಸಹಾಯ",emergencyNote:"ತುರ್ತು ಅಥವಾ ಪರಿಹಾರ ಅಗತ್ಯವನ್ನು ನೋಂದಾಯಿಸಿ. ಈ ಮಾದರಿ ವಿನಂತಿಗಳನ್ನು ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಮಾತ್ರ ಉಳಿಸುತ್ತದೆ.",
+requesterName:"ಅರ್ಜಿದಾರರ ಹೆಸರು",contact:"ಸಂಪರ್ಕ ಸಂಖ್ಯೆ",emergencyType:"ತುರ್ತು ಪರಿಸ್ಥಿತಿಯ ವಿಧ",priority:"ಆದ್ಯತೆ",
+peopleAffected:"ಬಾಧಿತರ ಸಂಖ್ಯೆ",location:"ಸ್ಥಳ",details:"ವಿವರಗಳು",submitEmergency:"ತುರ್ತು ವಿನಂತಿ ಸಲ್ಲಿಸಿ",
+reliefTitle:"📦 ಪರಿಹಾರ ಸಾಮಗ್ರಿಗಳ ವಿನಂತಿ",resourceCategory:"ಸಾಮಗ್ರಿಗಳ ವರ್ಗ",quantityRequired:"ಅಗತ್ಯವಿರುವ ಪ್ರಮಾಣ",
+unit:"ಘಟಕ",deliveryLocation:"ವಿತರಣೆ / ಸಂಗ್ರಹ ಸ್ಥಳ",relatedEmergency:"ಸಂಬಂಧಿತ ತುರ್ತು ವಿನಂತಿ (ಐಚ್ಛಿಕ)",
+submitRelief:"ಪರಿಹಾರ ವಿನಂತಿ ಸಲ್ಲಿಸಿ",trackingTitle:"📍 ವಿನಂತಿಯ ಟ್ರ್ಯಾಕಿಂಗ್",requestId:"ವಿನಂತಿ ID",
+track:"ವಿನಂತಿಯನ್ನು ಟ್ರ್ಯಾಕ್ ಮಾಡಿ",myStatus:"📋 ನನ್ನ ವಿನಂತಿಗಳ ಸ್ಥಿತಿ",hazardTitle:"⚠️ ರಸ್ತೆ / ಪ್ರವಾಹ ಅಪಾಯ ವರದಿ",
+hazardCategory:"ಅಪಾಯದ ವರ್ಗ",severity:"ತೀವ್ರತೆ",area:"ಸ್ಥಳ / ಪ್ರದೇಶ",latitude:"ಅಕ್ಷಾಂಶ (ಐಚ್ಛಿಕ)",
+longitude:"ರೇಖಾಂಶ (ಐಚ್ಛಿಕ)",description:"ವಿವರಣೆ",submitHazard:"ಅಪಾಯದ ವರದಿ ಸಲ್ಲಿಸಿ",
+adminHazards:"⚠️ ಅಪಾಯ ವರದಿ ಪರಿಶೀಲನೆ",adminEmergencies:"🆘 ತುರ್ತು ವಿನಂತಿ ನಿರ್ವಹಣೆ",
+inventory:"📦 ಪರಿಹಾರ ಸಾಮಗ್ರಿ ನಿರ್ವಹಣೆ",adminRelief:"📋 ಪರಿಹಾರ ವಿನಂತಿ ನಿರ್ವಹಣೆ",
+recovery:"📈 ಪರಿಹಾರ ದಾಖಲೆಗಳು",dataControls:"⚙️ ಡೇಟಾ ನಿಯಂತ್ರಣ",resourceName:"ಸಾಮಗ್ರಿಯ ಹೆಸರು",
+availableQuantity:"ಲಭ್ಯವಿರುವ ಪ್ರಮಾಣ",storageLocation:"ಸಂಗ್ರಹ ಸ್ಥಳ",saveStock:"ಸಂಗ್ರಹ ಉಳಿಸಿ",clearData:"ಎಲ್ಲಾ ಡೆಮೋ ಡೇಟಾ ಅಳಿಸಿ"
+}
+};
+
+function changeLanguage(language){
+currentLanguage=TRANSLATIONS[language]?language:"en";
+localStorage.setItem("fi_language",currentLanguage);
+document.documentElement.lang=currentLanguage;
+applyLanguage();
+}
+function applyLanguage(){
+const dictionary=TRANSLATIONS[currentLanguage]||TRANSLATIONS.en;
+document.querySelectorAll("[data-i18n]").forEach(element=>{
+const key=element.dataset.i18n;
+if(dictionary[key])element.textContent=dictionary[key];
+});
+document.getElementById("languageSelect").value=currentLanguage;
+}
+function changeFloodMode(mode){
+floodMode=mode==="offline"?"offline":"online";
+localStorage.setItem("fi_flood_mode",floodMode);
+document.getElementById("floodMode").value=floodMode;
+updateConnectionStatus();
+setRouteMessage(floodMode==="offline"
+?"Offline Flood Mode is active. Local reports and requests are available. Live routing, location search and weather require internet."
+:"Online Flood Mode selected. Live services can be used when internet is available.",
+floodMode==="offline"?"warning":"info");
+showToast(floodMode==="offline"?"Offline Flood Mode enabled.":"Online Flood Mode selected.", "success");
+}
+function updateConnectionStatus(){
+const banner=document.getElementById("connectionBanner");
+if(floodMode==="offline"){
+banner.classList.add("offline");
+banner.textContent="OFFLINE FLOOD MODE: Local reports, requests, relief records and admin updates are available. Live routing, new location search and weather require internet.";
+}else if(navigator.onLine){
+banner.classList.remove("offline");
+banner.textContent="ONLINE MODE: India-wide map, location search, weather and routing services are available when connected. Flood-zone data is limited to the supplied GeoJSON coverage.";
+}else{
+banner.classList.add("offline");
+banner.textContent="NO INTERNET CONNECTION: Local reports and requests are available. Live map, routing and weather services are unavailable.";
+}
+}
+window.addEventListener("online",updateConnectionStatus);
+window.addEventListener("offline",updateConnectionStatus);
+
+function readData(key){
+try{const value=JSON.parse(localStorage.getItem(key)||"[]");return Array.isArray(value)?value:[];}
+catch(error){console.error("Storage read error:",error);return[];}
+}
+async function syncDataToServer(key,data,previousData=[]){
+const resource=API_RESOURCES[key];
+if(!resource||!navigator.onLine)return;
+const currentIds=new Set(data.map(item=>String(item.id)));
+const removed=previousData.filter(item=>item&&item.id&&!currentIds.has(String(item.id)));
+await Promise.all(removed.map(async item=>{
+const response=await fetch(`${API_BASE}/${resource}/${encodeURIComponent(item.id)}`,{method:"DELETE"});
+if(!response.ok)throw new Error(`Delete failed: ${response.status}`);
+}));
+await Promise.all(data.map(async item=>{
+const response=await fetch(`${API_BASE}/${resource}`,{
+method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(item)
+});
+if(!response.ok)throw new Error(`Save failed: ${response.status}`);
+}));
+}
+async function loadServerData(){
+if(!navigator.onLine)return;
+for(const [key,resource] of Object.entries(API_RESOURCES)){
+try{
+const response=await fetch(`${API_BASE}/${resource}`);
+if(!response.ok)throw new Error(`Server returned ${response.status}`);
+const result=await response.json();
+const serverRecords=Array.isArray(result.records)?result.records:Array.isArray(result.data)?result.data:[];
+const merged=new Map(readData(key).filter(item=>item&&item.id).map(item=>[String(item.id),item]));
+serverRecords.forEach(item=>{if(item&&item.id)merged.set(String(item.id),item);});
+localStorage.setItem(key,JSON.stringify(Array.from(merged.values())));
+}catch(error){console.warn(`Could not load ${resource}; local data will be used.`,error);}
+}
+}
+function saveData(key,data){
+try{
+const previousData=readData(key);
+localStorage.setItem(key,JSON.stringify(data));
+syncDataToServer(key,data,previousData).catch(error=>{
+console.error("Server sync failed:",error);
+showToast("Saved in this browser. Server sync failed; check that Flask is running.","warning");
+});
+return true;
+}catch(error){showToast("Browser storage is full or unavailable.", "danger");return false;}
+}
+function makeId(prefix){return prefix+"-"+Date.now()+"-"+Math.floor(Math.random()*10000);}
+function esc(value){
+return String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[char]));
+}
+function formatDate(value){try{return new Date(value).toLocaleString();}catch(error){return"Unknown";}}
+function statusPill(status){
+const cls=String(status||"Pending").toLowerCase().replace(/[^a-z]/g,"");
+return '<span class="pill '+esc(cls)+'">'+esc(status)+'</span>';
+}
+function showToast(message,type="info"){
+const container=document.getElementById("toastContainer"),toast=document.createElement("div");
+toast.className="toast "+type;
+const text=document.createElement("div");text.className="toast-message";text.textContent=message;
+const close=document.createElement("button");close.className="toast-close";close.type="button";close.textContent="×";
+close.setAttribute("aria-label","Close notification");close.addEventListener("click",()=>toast.remove());
+toast.appendChild(text);toast.appendChild(close);container.appendChild(toast);
+setTimeout(()=>toast.remove(),4500);
+}
+function showPage(page){
+document.getElementById("publicPage").classList.toggle("active",page==="public");
+document.getElementById("adminPage").classList.toggle("active",page==="admin");
+document.getElementById("publicTab").classList.toggle("active",page==="public");
+document.getElementById("adminTab").classList.toggle("active",page==="admin");
+if(page==="admin")renderAdmin();else if(map)setTimeout(()=>map.invalidateSize(),150);
+}
+function setRouteMessage(message,type){
+const box=document.getElementById("routeStatus");box.className="status-box "+type;box.textContent=message;
+}
+function resetRouteCards(){
+document.getElementById("routeDistance").textContent="--";
+document.getElementById("routeTime").textContent="--";
+document.getElementById("routeIntersections").textContent="--";
+}
+
+/* MAP INITIALIZATION */
+if(typeof L!=="undefined"){
+map=L.map("map").setView([22.5,79.0],5);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
+maxZoom:19,attribution:"&copy; OpenStreetMap contributors"
+}).addTo(map);
+reportLayer=L.layerGroup().addTo(map);
+routeRiskLayer=L.layerGroup().addTo(map);
+routeLayer=L.layerGroup().addTo(map);
+}else{
+document.getElementById("map").innerHTML='<div class="status-box warning">Map library could not load. Connect to the internet and refresh.</div>';
+}
+
+function riskColor(risk){
+const value=String(risk||"").toLowerCase();
+if(value.includes("high"))return"#dc3545";
+if(value.includes("low"))return"#28a745";
+return"#ff9800";
+}
+
+/* LOAD THE PROVIDED FLOOD ZONES */
+async function loadFloodZones(){
+try{
+const response=await fetch(GEOJSON_URL,{cache:"no-store"});
+if(!response.ok)throw new Error("GeoJSON file unavailable");
+const data=await response.json();
+if(data.type!=="FeatureCollection"||!Array.isArray(data.features))throw new Error("Invalid GeoJSON FeatureCollection");
+floodData=data;
+if(routeRiskLayer){
+routeRiskLayer.clearLayers();
+L.geoJSON(floodData,{
+style:feature=>({
+color:riskColor(feature.properties?.risk),
+weight:2,fillColor:riskColor(feature.properties?.risk),fillOpacity:0.15
+}),
+onEachFeature:(feature,layer)=>{
+const p=feature.properties||{};
+layer.bindPopup("<b>Mapped Flood Risk:</b> "+esc(p.risk||"Unknown")+"<br>"+esc(p.description||"No description"));
+}
+}).addTo(routeRiskLayer);
+}
+return true;
+}catch(error){
+console.warn("Flood-zone GeoJSON could not be loaded:",error);
+floodData=null;
+return false;
+}
+}
+
+function validCoordinates(report){
+return report&&report.lat!==null&&report.lng!==null&&
+report.lat!==undefined&&report.lng!==undefined&&
+Number.isFinite(Number(report.lat))&&Number.isFinite(Number(report.lng))&&
+Number(report.lat)>=-90&&Number(report.lat)<=90&&
+Number(report.lng)>=-180&&Number(report.lng)<=180;
+}
+function activeHazards(){
+return readData(KEYS.hazards).filter(report=>
+validCoordinates(report)&&
+!["Rejected","Resolved"].includes(String(report.status||""))
+);
+}
+function renderReports(){
+if(!reportLayer)return;
+reportLayer.clearLayers();
+readData(KEYS.hazards).forEach(report=>{
+if(!validCoordinates(report)||report.status==="Rejected")return;
+const verified=report.status==="Verified";
+const marker=L.circleMarker([Number(report.lat),Number(report.lng)],{
+radius:8,color:verified?"#176b3a":"#9a6b00",
+fillColor:verified?"#2ca66a":"#e6a323",fillOpacity:0.85,weight:2
+});
+marker.bindPopup(
+"<b>"+esc(report.category)+"</b><br>"+
+"Location: "+esc(report.location)+"<br>"+
+"Severity: "+esc(report.severity)+"<br>"+
+"Verification: "+esc(report.status||"Unverified")+"<br>"+
+"Reported: "+esc(formatDate(report.createdAt))
+).addTo(reportLayer);
+});
+}
+
+/* LOCATION SEARCH */
+async function searchLocation(type){
+if(floodMode==="offline"||!navigator.onLine){
+showToast("New location search needs internet.","warning");return;
+}
+const inputId=type==="start"?"startSearch":"destinationSearch";
+const query=document.getElementById(inputId).value.trim();
+if(!query){showToast("Please enter a location.","warning");return;}
+try{
+const url="https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&countrycodes=in&limit=5&q="+encodeURIComponent(query);
+const response=await fetch(url);
+if(!response.ok)throw new Error("Location search failed");
+const results=await response.json();
+const indiaResults=results.filter(item=>String(item.address?.country_code||"").toLowerCase()==="in");
+if(!indiaResults.length){showToast("Location not found in India. Enter an Indian city, area or landmark.","warning");return;}
+const result=indiaResults[0],point=L.latLng(Number(result.lat),Number(result.lon));
+const address=result.display_name||query;
+if(type==="start"){
+startPoint=point;
+if(startMarker)map.removeLayer(startMarker);
+startMarker=L.marker(point).addTo(map).bindPopup("<b>"+esc(address)+"</b>").openPopup();
+loadWeather(point.lat,point.lng);
+}else{
+destinationPoint=point;
+if(destinationMarker)map.removeLayer(destinationMarker);
+destinationMarker=L.marker(point).addTo(map).bindPopup("<b>"+esc(address)+"</b>").openPopup();
+}
+map.setView(point,13);
+showToast(type==="start"?"Starting location set.":"Destination set.","success");
+}catch(error){console.error(error);showToast("Unable to search location. Check your internet connection.","warning");}
+}
+
+async function loadWeather(lat,lng){
+const box=document.getElementById("weatherBox");
+if(floodMode==="offline"||!navigator.onLine){
+box.textContent="Weather is unavailable offline. Connect to the internet to load current weather.";return;
+}
+box.textContent="Loading current weather...";
+try{
+const url="https://api.open-meteo.com/v1/forecast?latitude="+lat+"&longitude="+lng+"&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m";
+const response=await fetch(url);
+if(!response.ok)throw new Error("Weather service unavailable");
+const current=(await response.json()).current;
+box.innerHTML="<b>Temperature:</b> "+esc(current.temperature_2m)+" °C<br>"+
+"<b>Humidity:</b> "+esc(current.relative_humidity_2m)+" %<br>"+
+"<b>Precipitation:</b> "+esc(current.precipitation)+" mm<br>"+
+"<b>Wind Speed:</b> "+esc(current.wind_speed_10m)+" km/h";
+}catch(error){console.error(error);box.textContent="Weather information is currently unavailable.";}
+}
+
+/* ROUTE RISK ASSESSMENT */
+function makeRouteLine(route){
+const coordinates=route.geometry?.coordinates;
+if(!Array.isArray(coordinates)||coordinates.length<2)return null;
+try{return turf.lineString(coordinates);}catch(error){return null;}
+}
+function getRouteFloodMatches(routeLine){
+if(!floodData||!Array.isArray(floodData.features))return{available:false,matches:[]};
+const matches=[];
+floodData.features.forEach((feature,index)=>{
+try{
+if(!feature.geometry)return;
+const intersects=turf.booleanIntersects(routeLine,feature);
+if(intersects){
+matches.push({
+type:"Flood zone",
+risk:String(feature.properties?.risk||"Unknown"),
+description:String(feature.properties?.description||"Mapped flood-risk polygon"),
+id:"zone-"+index
+});
+}
+}catch(error){console.warn("Flood polygon check failed:",error);}
+});
+return{available:true,matches};
+}
+function getRouteHazardMatches(routeLine){
+const matches=[];
+activeHazards().forEach(report=>{
+try{
+const point=turf.point([Number(report.lng),Number(report.lat)]);
+const distance=turf.pointToLineDistance(point,routeLine,{units:"kilometers"});
+if(distance<=ROUTE_NEAR_KM){
+matches.push({
+id:report.id,category:report.category||"Other Hazard",
+severity:report.severity||"Unknown",
+status:report.status||"Unverified",
+location:report.location||"Location not provided",
+description:report.description||"",
+distanceKm:distance,
+createdAt:report.createdAt||null
+});
+}
+}catch(error){console.warn("Hazard distance check failed:",error);}
+});
+return matches;
+}
+function severityRank(value){
+const v=String(value||"").toLowerCase();
+if(v.includes("high"))return 3;
+if(v.includes("medium"))return 2;
+if(v.includes("low"))return 1;
+return 0;
+}
+function assessRoute(route){
+const line=makeRouteLine(route);
+if(!line)return{
+valid:false,route,hazards:[],flood:{available:!!floodData,matches:[]},
+riskScore:999,hasReportedHazard:false,hasHighFlood:false
+};
+const hazards=getRouteHazardMatches(line);
+const flood=getRouteFloodMatches(line);
+const highFlood=flood.matches.some(item=>item.risk.toLowerCase().includes("high"));
+const mediumFlood=flood.matches.some(item=>item.risk.toLowerCase().includes("medium"));
+const verified=hazards.filter(item=>item.status==="Verified");
+const unverified=hazards.filter(item=>item.status!=="Verified");
+const hazardScore=hazards.reduce((sum,item)=>{
+return sum+severityRank(item.severity)*(item.status==="Verified"?3:1);
+},0);
+const floodScore=flood.matches.reduce((sum,item)=>{
+const risk=item.risk.toLowerCase();
+return sum+(risk.includes("high")?12:risk.includes("medium")?5:risk.includes("low")?1:0);
+},0);
+return{
+valid:true,route,hazards,flood,verified,unverified,
+hasReportedHazard:hazards.length>0,
+hasHighFlood:highFlood,
+hasMediumFlood:mediumFlood,
+riskScore:hazardScore+floodScore,
+distance:route.distance||0,duration:route.duration||0
+};
+}
+function routeHasNoMatchedHazards(assessment){
+return assessment.valid&&assessment.hazards.length===0&&assessment.flood.matches.length===0;
+}
+function assessmentLabel(a){
+if(!a.valid)return"Route could not be assessed";
+const parts=[];
+if(a.hazards.length)parts.push(a.hazards.length+" community report(s) near route");
+if(a.flood.matches.length)parts.push(a.flood.matches.length+" mapped flood zone(s) intersect route");
+if(!a.hazards.length&&!a.flood.matches.length)parts.push("No matching reports or mapped flood zones found");
+return parts.join("; ");
+}
+function drawRouteCandidates(assessments,selectedIndex){
+routeLayer.clearLayers();
+assessments.forEach((assessment,index)=>{
+if(!assessment.valid)return;
+const latlngs=assessment.route.geometry.coordinates.map(c=>[c[1],c[0]]);
+const selected=index===selectedIndex;
+L.polyline(latlngs,{
+color:selected?"#176b87":"#7d8790",
+weight:selected?7:4,
+opacity:selected?0.95:0.55,
+dashArray:selected?null:"8 8"
+}).bindPopup(
+"<b>"+(selected?"Selected route":"Alternative route "+(index+1))+"</b><br>"+
+esc(assessmentLabel(assessment))
+).addTo(routeLayer);
+});
+}
+function addHazardAssessmentMarkers(assessment){
+routeRiskLayer.clearLayers();
+if(floodData){
+L.geoJSON(floodData,{
+style:feature=>({
+color:riskColor(feature.properties?.risk),
+weight:2,fillColor:riskColor(feature.properties?.risk),fillOpacity:0.13
+}),
+onEachFeature:(feature,layer)=>{
+const p=feature.properties||{};
+layer.bindPopup("<b>Mapped Flood Risk:</b> "+esc(p.risk||"Unknown")+"<br>"+esc(p.description||""));
+}
+}).addTo(routeRiskLayer);
+}
+assessment.hazards.forEach(hazard=>{
+const source=activeHazards().find(item=>String(item.id)===String(hazard.id));
+if(!source)return;
+L.circleMarker([Number(source.lat),Number(source.lng)],{
+radius:9,color:hazard.status==="Verified"?"#b51e1e":"#a66b00",
+fillColor:hazard.status==="Verified"?"#e53935":"#f4b942",
+fillOpacity:0.9,weight:2
+}).bindPopup(
+"<b>"+esc(hazard.category)+"</b><br>"+
+"Severity: "+esc(hazard.severity)+"<br>"+
+"Verification: "+esc(hazard.status)+"<br>"+
+"Location: "+esc(hazard.location)+"<br>"+
+"Distance from route: "+hazard.distanceKm.toFixed(2)+" km<br>"+
+esc(hazard.description)
+).addTo(routeRiskLayer);
+});
+}
+function routeAssessmentMessage(a,alternativeFound,alternativeIndex){
+const hazardCount=a.hazards.length;
+const verified=a.hazards.filter(h=>h.status==="Verified").length;
+const unverified=a.hazards.length-verified;
+const flood=a.flood.matches;
+let message="";
+let type="warning";
+if(!a.valid){
+return{message:"ROUTE ASSESSMENT UNAVAILABLE: Route geometry could not be analysed. Do not treat this route as verified safe.",type:"warning"};
+}
+if(hazardCount||flood.length){
+type=(a.hasHighFlood||a.hazards.some(h=>severityRank(h.severity)===3))?"danger":"warning";
+message="ROUTE WARNING: ";
+if(verified)message+=verified+" admin-verified road hazard report(s) found near this route. ";
+if(unverified)message+=unverified+" unverified community report(s) found near this route. ";
+if(flood.length){
+const risks=flood.map(item=>item.risk).join(", ");
+message+=flood.length+" mapped flood-zone intersection(s): "+risks+". ";
+}
+if(alternativeFound){
+message+="An alternative route with no matching active community reports or mapped flood-zone intersections was found and selected (Route "+(alternativeIndex+1)+").";
+}else{
+message+="No candidate route without matching reported hazards and mapped flood zones was found. The displayed route is not declared safe.";
+}
+}else{
+message="SAFETY UNVERIFIED: No active community hazard report was found within "+ROUTE_NEAR_KM+" km and no supplied flood-zone polygon intersected this route. This does not establish that the road is safe. Road-condition and flood-zone coverage is incomplete.";
+}
+return{message,type};
+}
+async function calculateRoute(){
+if(floodMode==="offline"||!navigator.onLine){
+setRouteMessage("Live road routing is unavailable in Offline Mode. The application does not contain a complete offline road network.","warning");
+showToast("Live route calculation requires internet.","warning");return;
+}
+if(!startPoint||!destinationPoint){
+showToast("Please set both starting location and destination.","warning");return;
+}
+if(typeof turf==="undefined"||!map){
+showToast("Map analysis library is unavailable.","danger");return;
+}
+const requestId=++routeRequestNumber;
+if(routeLayer)routeLayer.clearLayers();
+if(routeRiskLayer)routeRiskLayer.clearLayers();
+resetRouteCards();
+setRouteMessage("Loading flood-zone data and calculating route alternatives...","info");
+
+const floodAvailable=await loadFloodZones();
+if(requestId!==routeRequestNumber)return;
+
+try{
+const start=`${startPoint.lng},${startPoint.lat}`;
+const end=`${destinationPoint.lng},${destinationPoint.lat}`;
+const url=OSRM_URL+start+";"+end+
+"?alternatives=true&steps=true&overview=full&geometries=geojson";
+const response=await fetch(url,{headers:{Accept:"application/json"}});
+if(!response.ok)throw new Error("Routing service returned "+response.status);
+const result=await response.json();
+if(result.code!=="Ok"||!Array.isArray(result.routes)||!result.routes.length){
+throw new Error(result.message||"No route returned by routing service");
+}
+if(requestId!==routeRequestNumber)return;
+
+/* Assess every route candidate returned by OSRM. */
+const assessments=result.routes.map(assessRoute).filter(item=>item.valid);
+if(!assessments.length)throw new Error("No route geometry was available for assessment");
+
+/* Prefer a route with no matching active reports and no intersecting supplied flood polygons. */
+let selectedIndex=assessments.findIndex(routeHasNoMatchedHazards);
+let alternativeFound=false;
+if(selectedIndex>=0){
+alternativeFound=selectedIndex!==0;
+}else{
+/* If all candidates have reports, select the lowest reported-risk score.
+   This is a lower-reported-risk option, NOT a safe route. */
+selectedIndex=assessments.reduce((best,current,index,array)=>
+current.riskScore<array[best].riskScore?index:best,0);
+}
+const selected=assessments[selectedIndex];
+drawRouteCandidates(assessments,selectedIndex);
+addHazardAssessmentMarkers(selected);
+
+document.getElementById("routeDistance").textContent=(selected.distance/1000).toFixed(2);
+document.getElementById("routeTime").textContent=Math.round(selected.duration/60);
+document.getElementById("routeIntersections").textContent=selected.hazards.length+selected.flood.matches.length;
+
+const message=routeAssessmentMessage(selected,alternativeFound,selectedIndex);
+let coverageNote="";
+if(!floodAvailable)coverageNote=" Flood-zone GeoJSON was unavailable; mapped flood risk could not be checked.";
+else coverageNote=" Flood-zone assessment covers only areas included in the supplied GeoJSON file.";
+let routeNote="";
+if(assessments.length===1)routeNote=" OSRM returned only one route option, so an alternative could not be compared.";
+else if(!alternativeFound&&selectedIndex===0)routeNote=" No alternative with zero matching reports and flood-zone intersections was found.";
+if(selected.hazards.length){
+const details=selected.hazards.slice(0,5).map(h=>
+`${h.category} (${h.severity}, ${h.status}, ${h.distanceKm.toFixed(2)} km)`
+).join("; ");
+message.message+=" Hazard details: "+details+".";
+}
+if(selected.flood.matches.length){
+message.message+=" Flood zones: "+selected.flood.matches.map(f=>f.risk).join(", ")+".";
+}
+message.message+=coverageNote+routeNote;
+setRouteMessage(message.message,message.type);
+
+const selectedCoords=selected.route.geometry.coordinates.map(c=>[c[1],c[0]]);
+if(selectedCoords.length)map.fitBounds(L.latLngBounds(selectedCoords),{padding:[35,35]});
+
+if(alternativeFound){
+showToast("Alternative route selected after comparing reported hazards and mapped flood zones.","success");
+}else if(selected.hazards.length||selected.flood.matches.length){
+showToast("Route has reported hazards or mapped flood-zone intersections. No zero-match alternative was found.","warning");
+}else{
+showToast("Route calculated. Safety remains unverified; no matching data was found.","warning");
+}
+}catch(error){
+console.error("Route calculation error:",error);
+if(requestId!==routeRequestNumber)return;
+setRouteMessage("ROUTE CALCULATION FAILED: "+(error.message||"Routing service unavailable")+". Check the locations and internet connection. No safety status is available.","warning");
+showToast("Unable to calculate or assess the route.","warning");
+}
+}
+
+function resetRoute(){
+routeRequestNumber++;
+startPoint=null;destinationPoint=null;
+if(startMarker)map.removeLayer(startMarker);
+if(destinationMarker)map.removeLayer(destinationMarker);
+if(routeLayer)routeLayer.clearLayers();
+if(routeRiskLayer)routeRiskLayer.clearLayers();
+startMarker=null;destinationMarker=null;
+document.getElementById("startSearch").value="";
+document.getElementById("destinationSearch").value="";
+document.getElementById("weatherBox").textContent="Set a location to view current weather.";
+resetRouteCards();
+setRouteMessage("Enter a start location and destination to calculate a route.","info");
+if(map)map.setView([22.5,79.0],5);
+}
+
+/* HAZARD REPORTING */
+document.getElementById("hazardPhoto").addEventListener("change",function(){
+const file=this.files[0],preview=document.getElementById("hazardPreview");
+photoData="";
+if(!file){preview.classList.add("hidden");return;}
+if(!file.type.startsWith("image/")){showToast("Please select an image file.","warning");this.value="";return;}
+if(file.size>1500000){showToast("Please choose an image smaller than 1.5 MB.","warning");this.value="";preview.classList.add("hidden");return;}
+const reader=new FileReader();
+reader.onload=()=>{photoData=reader.result;preview.src=photoData;preview.classList.remove("hidden");};
+reader.readAsDataURL(file);
+});
+document.getElementById("hazardForm").addEventListener("submit",function(event){
+event.preventDefault();
+const latValue=document.getElementById("hazardLat").value.trim();
+const lngValue=document.getElementById("hazardLng").value.trim();
+const lat=latValue===""?null:Number(latValue),lng=lngValue===""?null:Number(lngValue);
+if((lat===null)!==(lng===null)){showToast("Enter both latitude and longitude, or leave both blank.","warning");return;}
+if(lat!==null&&(!Number.isFinite(lat)||!Number.isFinite(lng)||lat< -90||lat>90||lng< -180||lng>180)){
+showToast("Enter valid latitude and longitude.","warning");return;
+}
+const report={
+id:makeId("HZ"),category:document.getElementById("hazardCategory").value,
+severity:document.getElementById("hazardSeverity").value,
+location:document.getElementById("hazardLocation").value.trim(),
+lat,lng,description:document.getElementById("hazardDescription").value.trim(),
+photo:photoData,status:"Unverified",createdAt:new Date().toISOString(),source:"FloodImpact community report"
+};
+if(!report.location){showToast("Enter the hazard location.","warning");return;}
+const records=readData(KEYS.hazards);records.unshift(report);
+if(!saveData(KEYS.hazards,records))return;
+this.reset();photoData="";document.getElementById("hazardPreview").classList.add("hidden");
+document.getElementById("hazardMessage").textContent="Hazard report registered. Awaiting admin verification.";
+showToast("Hazard report submitted. It will appear as unverified evidence in route assessment.","success");
+renderReports();renderAdmin();
+});
+
+/* EMERGENCY REQUESTS */
+document.getElementById("emergencyForm").addEventListener("submit",function(event){
+event.preventDefault();
+const request={
+id:makeId("EM"),name:document.getElementById("emergencyName").value.trim(),
+phone:document.getElementById("emergencyPhone").value.trim(),
+category:document.getElementById("emergencyCategory").value,
+priority:document.getElementById("emergencyPriority").value,
+people:Number(document.getElementById("emergencyPeople").value),
+location:document.getElementById("emergencyLocation").value.trim(),
+details:document.getElementById("emergencyDetails").value.trim(),
+status:"Pending",teamLabel:"Awaiting assignment",
+history:[{status:"Pending",note:"Emergency request submitted.",date:new Date().toISOString()}],
+createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()
+};
+if(!request.name||!request.phone||!request.location||!request.people||request.people<1){
+showToast("Please complete all required fields.","warning");return;
+}
+const records=readData(KEYS.emergencies);records.unshift(request);
+if(!saveData(KEYS.emergencies,records))return;
+this.reset();
+document.getElementById("emergencyMessage").textContent="Emergency request submitted. Your Request ID is "+request.id;
+showToast("Emergency request saved. ID: "+request.id,"success");
+document.getElementById("trackRequestId").value=request.id;
+refreshEmergencySelect();renderMyRequests();renderAdmin();
+});
+
+/* RELIEF REQUESTS */
+document.getElementById("reliefForm").addEventListener("submit",function(event){
+event.preventDefault();
+const request={
+id:makeId("RL"),category:document.getElementById("reliefCategory").value,
+quantity:Number(document.getElementById("reliefQuantity").value),
+unit:document.getElementById("reliefUnit").value.trim(),
+location:document.getElementById("reliefLocation").value.trim(),
+emergencyId:document.getElementById("reliefEmergency").value,
+status:"Pending",teamLabel:"Awaiting review",
+history:[{status:"Pending",note:"Relief request submitted.",date:new Date().toISOString()}],
+createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()
+};
+if(!request.category||!request.quantity||request.quantity<=0||!request.unit||!request.location){
+showToast("Please complete all required fields.","warning");return;
+}
+const records=readData(KEYS.relief);records.unshift(request);
+if(!saveData(KEYS.relief,records))return;
+this.reset();
+document.getElementById("reliefMessage").textContent="Relief request submitted. Your Request ID is "+request.id;
+showToast("Relief request saved. ID: "+request.id,"success");
+document.getElementById("trackRequestId").value=request.id;
+refreshEmergencySelect();renderMyRequests();renderAdmin();
+});
+
+function trackRequest(){
+const id=document.getElementById("trackRequestId").value.trim();
+const container=document.getElementById("trackingResult");
+if(!id){container.innerHTML='<div class="empty">Enter a request ID.</div>';return;}
+const request=readData(KEYS.emergencies).find(r=>r.id===id)||readData(KEYS.relief).find(r=>r.id===id);
+if(!request){container.innerHTML='<div class="empty">No request found with this ID in this browser.</div>';return;}
+const history=Array.isArray(request.history)?request.history:[];
+container.innerHTML='<div class="item-card"><strong>Request ID:</strong> '+esc(request.id)+'<br>'+
+'<strong>Type:</strong> '+esc(request.category)+'<br><strong>Location:</strong> '+esc(request.location)+'<br>'+
+'<strong>Status:</strong> '+statusPill(request.status)+'<br><strong>Response:</strong> '+esc(request.teamLabel||"Awaiting assignment")+
+'<hr><strong>Progress History</strong>'+history.map(step=>
+'<div class="track-step"><b>'+esc(step.status)+'</b><br>'+esc(step.note||"Status updated")+
+'<br><small>'+esc(formatDate(step.date))+'</small></div>').join("")+'</div>';
+}
+function renderMyRequests(){
+const container=document.getElementById("myRequests");
+const all=[
+...readData(KEYS.emergencies).map(r=>({...r,kind:"Emergency"})),
+...readData(KEYS.relief).map(r=>({...r,kind:"Relief"}))
+].sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));
+if(!all.length){container.innerHTML='<div class="empty">No requests submitted yet.</div>';return;}
+container.innerHTML=all.map(r=>'<div class="item-card"><strong>'+esc(r.kind)+' Request</strong> '+statusPill(r.status)+
+'<br><b>ID:</b> '+esc(r.id)+'<br><b>Type:</b> '+esc(r.category)+'<br><b>Location:</b> '+esc(r.location)+
+(r.quantity!==undefined?'<br><b>Quantity:</b> '+esc(r.quantity)+' '+esc(r.unit):'')+
+'<br><b>Last update:</b> '+esc(formatDate(r.updatedAt||r.createdAt))+
+'<br><b>Tracking:</b> '+esc(r.teamLabel||"Awaiting assignment")+'</div>').join("");
+}
+function refreshEmergencySelect(){
+const select=document.getElementById("reliefEmergency"),previous=select.value;
+select.innerHTML='<option value="">No linked request</option>';
+readData(KEYS.emergencies).forEach(request=>{
+const option=document.createElement("option");option.value=request.id;
+option.textContent=request.id+" — "+request.category;select.appendChild(option);
+});
+if([...select.options].some(option=>option.value===previous))select.value=previous;
+}
+
+/* ADMIN DASHBOARD */
+function renderAdminHazards(){
+const container=document.getElementById("adminHazards"),reports=readData(KEYS.hazards);
+if(!reports.length){container.innerHTML='<div class="empty">No hazard reports.</div>';return;}
+container.innerHTML=reports.map(report=>
+'<div class="item-card"><strong>'+esc(report.category)+'</strong> '+statusPill(report.status)+
+'<br><b>ID:</b> '+esc(report.id)+'<br><b>Location:</b> '+esc(report.location)+
+'<br><b>Severity:</b> '+esc(report.severity)+'<br><b>Description:</b> '+esc(report.description||"Not provided")+
+'<br><b>Reported:</b> '+esc(formatDate(report.createdAt))+
+(report.photo?'<br><img src="'+report.photo+'" class="photo-preview" alt="Hazard photo">':'')+
+'<br><button class="small green" onclick="updateHazardStatus(\''+esc(report.id)+'\',\'Verified\')">Verify</button>'+
+'<button class="small" onclick="updateHazardStatus(\''+esc(report.id)+'\',\'Resolved\')">Resolve</button>'+
+'<button class="small red" onclick="updateHazardStatus(\''+esc(report.id)+'\',\'Rejected\')">Reject</button></div>'
+).join("");
+}
+function updateHazardStatus(id,status){
+const reports=readData(KEYS.hazards),report=reports.find(r=>r.id===id);
+if(!report)return;
+report.status=status;report.updatedAt=new Date().toISOString();
+if(!saveData(KEYS.hazards,reports))return;
+renderAdminHazards();renderReports();renderAdmin();
+}
+function renderAdminEmergencies(){
+const container=document.getElementById("adminEmergencies"),records=readData(KEYS.emergencies);
+if(!records.length){container.innerHTML='<div class="empty">No emergency requests.</div>';return;}
+container.innerHTML=records.map(request=>
+'<div class="item-card"><strong>'+esc(request.category)+'</strong> '+statusPill(request.status)+
+'<br><b>ID:</b> '+esc(request.id)+'<br><b>Name:</b> '+esc(request.name)+
+'<br><b>Contact:</b> '+esc(request.phone)+'<br><b>Priority:</b> '+esc(request.priority)+
+'<br><b>People affected:</b> '+esc(request.people)+'<br><b>Location:</b> '+esc(request.location)+
+'<br><b>Details:</b> '+esc(request.details||"Not provided")+
+'<br><label>Update Status</label><select id="emStatus_'+esc(request.id)+'">'+
+'<option>Pending</option><option>Assigned</option><option>In Progress</option><option>Resolved</option></select>'+
+'<label>Response Team / Update</label><input id="emTeam_'+esc(request.id)+'" value="'+esc(request.teamLabel||"")+'" placeholder="Team name or update">'+
+'<button class="small green" onclick="updateEmergency(\''+esc(request.id)+'\')">Save Update</button></div>'
+).join("");
+records.forEach(request=>{const select=document.getElementById("emStatus_"+request.id);if(select)select.value=request.status;});
+}
+function updateEmergency(id){
+const records=readData(KEYS.emergencies),request=records.find(r=>r.id===id);
+if(!request)return;
+const status=document.getElementById("emStatus_"+id).value,team=document.getElementById("emTeam_"+id).value.trim();
+request.status=status;request.teamLabel=team||"Awaiting assignment";request.updatedAt=new Date().toISOString();
+if(!Array.isArray(request.history))request.history=[];
+request.history.push({status,note:team||"Emergency request status updated.",date:new Date().toISOString()});
+if(!saveData(KEYS.emergencies,records))return;
+renderAdminEmergencies();renderMyRequests();renderAdmin();
+}
+document.getElementById("stockForm").addEventListener("submit",function(event){
+event.preventDefault();
+const stock={
+id:makeId("ST"),category:document.getElementById("stockCategory").value,
+name:document.getElementById("stockName").value.trim(),
+quantity:Number(document.getElementById("stockQuantity").value),
+unit:document.getElementById("stockUnit").value.trim(),
+location:document.getElementById("stockLocation").value.trim(),
+updatedAt:new Date().toISOString()
+};
+if(!stock.category||!stock.name||stock.quantity<0||!stock.unit||!stock.location){
+showToast("Please complete all stock details.","warning");return;
+}
+const records=readData(KEYS.stock);records.unshift(stock);
+if(!saveData(KEYS.stock,records))return;
+this.reset();renderAdminStock();renderPublicStock();showToast("Stock record saved.","success");
+});
+function renderAdminStock(){
+const container=document.getElementById("adminStock"),records=readData(KEYS.stock);
+if(!records.length){container.innerHTML='<div class="empty">No stock records.</div>';return;}
+container.innerHTML=records.map(stock=>
+'<div class="item-card"><strong>'+esc(stock.name)+'</strong><br><b>Category:</b> '+esc(stock.category)+
+'<br><b>Quantity:</b> '+esc(stock.quantity)+' '+esc(stock.unit)+'<br><b>Location:</b> '+esc(stock.location)+
+'<br><button class="small red" onclick="deleteStock(\''+esc(stock.id)+'\')">Delete</button></div>'
+).join("");
+}
+function deleteStock(id){
+const records=readData(KEYS.stock).filter(stock=>stock.id!==id);
+if(!saveData(KEYS.stock,records))return;
+renderAdminStock();renderPublicStock();
+}
+function renderPublicStock(){
+const container=document.getElementById("publicStockList"),records=readData(KEYS.stock);
+if(!records.length){container.innerHTML='<div class="empty">No stock information available.</div>';return;}
+container.innerHTML=records.map(stock=>
+'<div class="item-card"><strong>'+esc(stock.name)+'</strong><br><b>Category:</b> '+esc(stock.category)+
+'<br><b>Available:</b> '+esc(stock.quantity)+' '+esc(stock.unit)+'<br><b>Location:</b> '+esc(stock.location)+'</div>'
+).join("");
+}
+function renderAdminRelief(){
+const container=document.getElementById("adminRelief"),records=readData(KEYS.relief);
+if(!records.length){container.innerHTML='<div class="empty">No relief requests.</div>';return;}
+container.innerHTML=records.map(request=>
+'<div class="item-card"><strong>'+esc(request.category)+'</strong> '+statusPill(request.status)+
+'<br><b>ID:</b> '+esc(request.id)+'<br><b>Quantity:</b> '+esc(request.quantity)+' '+esc(request.unit)+
+'<br><b>Location:</b> '+esc(request.location)+'<br><b>Linked emergency:</b> '+esc(request.emergencyId||"None")+
+'<br><label>Update Status</label><select id="relStatus_'+esc(request.id)+'">'+
+'<option>Pending</option><option>Approved</option><option>Assigned</option><option>In Progress</option><option>Delivered</option><option>Rejected</option></select>'+
+'<label>Response Team / Update</label><input id="relTeam_'+esc(request.id)+'" value="'+esc(request.teamLabel||"")+'" placeholder="Team name or update">'+
+'<button class="small green" onclick="updateRelief(\''+esc(request.id)+'\')">Save Update</button></div>'
+).join("");
+records.forEach(request=>{const select=document.getElementById("relStatus_"+request.id);if(select)select.value=request.status;});
+}
+function updateRelief(id){
+const records=readData(KEYS.relief),request=records.find(r=>r.id===id);
+if(!request)return;
+const status=document.getElementById("relStatus_"+id).value,team=document.getElementById("relTeam_"+id).value.trim();
+request.status=status;request.teamLabel=team||"Awaiting review";request.updatedAt=new Date().toISOString();
+if(!Array.isArray(request.history))request.history=[];
+request.history.push({status,note:team||"Relief request status updated.",date:new Date().toISOString()});
+if(!saveData(KEYS.relief,records))return;
+renderAdminRelief();renderMyRequests();renderAdmin();
+}
+function renderRecovery(){
+const container=document.getElementById("recoveryRecords"),resolved=readData(KEYS.hazards).filter(r=>r.status==="Resolved");
+if(!resolved.length){container.innerHTML='<div class="empty">No resolved reports yet.</div>';return;}
+container.innerHTML=resolved.map(report=>
+'<div class="item-card"><strong>'+esc(report.category)+'</strong> '+statusPill("Resolved")+
+'<br><b>Location:</b> '+esc(report.location)+'<br><b>Report ID:</b> '+esc(report.id)+
+'<br><b>Reported:</b> '+esc(formatDate(report.createdAt))+
+'<br><b>Updated:</b> '+esc(formatDate(report.updatedAt||report.createdAt))+'</div>'
+).join("");
+}
+function renderAdmin(){
+document.getElementById("statHazards").textContent=readData(KEYS.hazards).length;
+document.getElementById("statEmergencies").textContent=readData(KEYS.emergencies).length;
+document.getElementById("statRelief").textContent=readData(KEYS.relief).length;
+renderAdminHazards();renderAdminEmergencies();renderAdminStock();renderAdminRelief();renderRecovery();
+}
+function clearAllDemoData(){
+if(!confirm("This will delete all FloodImpact demo reports, emergency requests, stock and relief requests from this browser. Continue?"))return;
+Object.values(KEYS).forEach(key=>{
+const previousData=readData(key);localStorage.removeItem(key);
+syncDataToServer(key,[],previousData).catch(error=>console.error("Server clear failed:",error));
+});
+renderAdmin();renderReports();renderPublicStock();renderMyRequests();refreshEmergencySelect();
+document.getElementById("trackingResult").innerHTML='<div class="empty">Enter a request ID to view its progress.</div>';
+showToast("Prototype records cleared from this browser.","success");
+}
+
+/* INITIALIZATION */
+document.getElementById("languageSelect").value=TRANSLATIONS[currentLanguage]?currentLanguage:"en";
+document.getElementById("floodMode").value=floodMode==="offline"?"offline":"online";
+applyLanguage();
+updateConnectionStatus();
+
+async function initializeFloodImpact(){
+await loadServerData();
+await loadFloodZones();
+renderReports();renderPublicStock();renderMyRequests();refreshEmergencySelect();renderAdmin();
+}
+initializeFloodImpact();
+
+if("serviceWorker" in navigator){
+window.addEventListener("load",()=>{
+navigator.serviceWorker.register("./service-worker.js")
+.then(()=>console.log("FloodImpact offline support registered."))
+.catch(error=>console.warn("Service worker registration failed:",error));
+});
+}
+</script>
+</body>
+</html>

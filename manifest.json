@@ -1,0 +1,10 @@
+
+{
+  "name": "FloodImpact",
+  "short_name": "FloodImpact",
+  "description": "GIS-Based Flood Risk Mapping and Emergency Assistance",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#12355b"
+}
