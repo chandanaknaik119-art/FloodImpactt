@@ -895,15 +895,26 @@ const reader=new FileReader();
 reader.onload=()=>{photoData=reader.result;preview.src=photoData;preview.classList.remove("hidden");};
 reader.readAsDataURL(file);
 });
+
 document.getElementById("hazardForm").addEventListener("submit",function(event){
 event.preventDefault();
-const latValue=document.getElementById("hazardLat").value.trim();
-const lngValue=document.getElementById("hazardLng").value.trim();
-const lat=latValue===""?null:Number(latValue),lng=lngValue===""?null:Number(lngValue);
-if((lat===null)!==(lng===null)){showToast("Enter both latitude and longitude, or leave both blank.","warning");return;}
+
+// FIX: Coordinates are optional because the form does not contain
+// hazardLat and hazardLng input fields.
+const latInput=document.getElementById("hazardLat");
+const lngInput=document.getElementById("hazardLng");
+const latValue=latInput?latInput.value.trim():"";
+const lngValue=lngInput?lngInput.value.trim():"";
+const lat=latValue===""?null:Number(latValue);
+const lng=lngValue===""?null:Number(lngValue);
+
+if((lat===null)!==(lng===null)){
+showToast("Enter both latitude and longitude, or leave both blank.","warning");return;
+}
 if(lat!==null&&(!Number.isFinite(lat)||!Number.isFinite(lng)||lat< -90||lat>90||lng< -180||lng>180)){
 showToast("Enter valid latitude and longitude.","warning");return;
 }
+
 const report={
 id:makeId("HZ"),category:document.getElementById("hazardCategory").value,
 severity:document.getElementById("hazardSeverity").value,
@@ -911,13 +922,22 @@ location:document.getElementById("hazardLocation").value.trim(),
 lat,lng,description:document.getElementById("hazardDescription").value.trim(),
 photo:photoData,status:"Unverified",createdAt:new Date().toISOString(),source:"FloodImpact community report"
 };
+
 if(!report.location){showToast("Enter the hazard location.","warning");return;}
-const records=readData(KEYS.hazards);records.unshift(report);
+
+const records=readData(KEYS.hazards);
+records.unshift(report);
+
 if(!saveData(KEYS.hazards,records))return;
-this.reset();photoData="";document.getElementById("hazardPreview").classList.add("hidden");
+
+this.reset();
+photoData="";
+document.getElementById("hazardPreview").classList.add("hidden");
 document.getElementById("hazardMessage").textContent="Hazard report registered. Awaiting admin verification.";
+
 showToast("Hazard report submitted. It will appear as unverified evidence in route assessment.","success");
-renderReports();renderAdmin();
+renderReports();
+renderAdmin();
 });
 
 /* EMERGENCY REQUESTS */
